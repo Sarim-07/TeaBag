@@ -1,0 +1,4 @@
+Model,Accuracy,DoS Precision,DoS Recall,DoS F1-score
+Baseline,98.66,90.65,96.45,93.46
+Class Weighting,98.1942,85.966,97.8234,91.5122
+SMOTENC,98.2647,86.6161,97.6522,91.8037
