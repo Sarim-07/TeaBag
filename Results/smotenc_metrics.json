@@ -1,0 +1,42 @@
+{
+  "model": "SMOTENC",
+  "rows": 41089,
+  "accuracy": 0.982647423884738,
+  "dos_precision": 0.8661605206073753,
+  "dos_recall": 0.9765223771093177,
+  "dos_f1": 0.9180365559259686,
+  "confusion_matrix": {
+    "tn": 36383,
+    "fp": 617,
+    "fn": 96,
+    "tp": 3993
+  },
+  "unseen_test_rows_only": {
+    "rows": 39694,
+    "accuracy": 0.982037587544717,
+    "dos_precision": 0.86002722323049,
+    "dos_recall": 0.9753022896835606,
+    "dos_f1": 0.9140446051838457,
+    "confusion_matrix": {
+      "tn": 35190,
+      "fp": 617,
+      "fn": 96,
+      "tp": 3791
+    }
+  },
+  "data_sha256": "4db8a24c2a19a3f29acfdf03af45bf37052cbf4b7b6dd9934eac7c7625377efe",
+  "versions": {
+    "python": "3.14.7",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "imbalanced-learn": "0.14.2"
+  },
+  "train_before": {
+    "Normal": 56000,
+    "DoS": 12264
+  },
+  "train_after": {
+    "Normal": 56000,
+    "DoS": 56000
+  }
+}

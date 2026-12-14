@@ -1,125 +1,67 @@
+"""Build the comparison table and graph from the saved metrics files."""
+import json
 
-import matplotlib.pyplot as plt
+import matplotlib
 import numpy as np
-import csv
-from pathlib import Path
+import pandas as pd
 
-# PROJECT PATHS
-project_path = Path(__file__).resolve().parent.parent
-results_path = project_path / "Results"
-results_path.mkdir(exist_ok=True)
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
-# MODEL RESULTS (percentages)
-models = ["Baseline", "Class Weighting", "SMOTENC"]
+from experiment_utils import RESULTS_PATH, data_fingerprint
 
-model_results = {
-    "Baseline": {
-        "Accuracy": 98.66,
-        "DoS Precision": 90.65,
-        "DoS Recall": 96.45,
-        "DoS F1-score": 93.46
-    },
-    "Class Weighting": {
-        "Accuracy": 98.1942,
-        "DoS Precision": 85.9660,
-        "DoS Recall": 97.8234,
-        "DoS F1-score": 91.5122
-    },
-    "SMOTENC": {
-        "Accuracy": 98.2647,
-        "DoS Precision": 86.6161,
-        "DoS Recall": 97.6522,
-        "DoS F1-score": 91.8037
-    }
-}
+KEYS = ["baseline", "class_weight", "smotenc"]
+COLUMNS = {"accuracy": "Accuracy", "dos_precision": "DoS Precision",
+           "dos_recall": "DoS Recall", "dos_f1": "DoS F1-score"}
 
-metrics = [
-    "Accuracy",
-    "DoS Precision",
-    "DoS Recall",
-    "DoS F1-score"
-]
 
-# EXPORT RESULTS TO CSV
-csv_path = results_path / "model_comparison.csv"
+def load_reports(results_path, fingerprint):
+    """Read all metrics files; refuse missing, stale or mismatched ones."""
+    reports = []
+    for key in KEYS:
+        path = results_path / f"{key}_metrics.json"
+        if not path.exists():
+            raise SystemExit(f"Missing {path}. Run the {key} experiment first.")
+        report = json.loads(path.read_text())
+        if report["data_sha256"] != fingerprint:
+            raise SystemExit(f"{path.name} is stale: the data has changed.")
+        reports.append(report)
+    if any(r["versions"] != reports[0]["versions"] for r in reports):
+        raise SystemExit("Library versions differ. Re-run all experiments.")
+    return reports
 
-with open(csv_path, "w", newline="") as file:
-    writer = csv.writer(file)
 
-    writer.writerow(["Model"] + metrics)
+def main():
+    reports = load_reports(RESULTS_PATH, data_fingerprint())
+    table = pd.DataFrame(
+        [[r["model"]] + [round(100 * r[k], 4) for k in COLUMNS]
+         for r in reports],
+        columns=["Model", *COLUMNS.values()])
+    table.to_csv(RESULTS_PATH / "model_comparison.csv", index=False)
+    print(table.to_string(index=False))
 
-    for model in models:
-        writer.writerow(
-            [model] + [model_results[model][metric] for metric in metrics]
-        )
+    print("\nHighest score per metric:")
+    for metric in COLUMNS.values():
+        best = table.loc[table[metric].idxmax()]
+        print(f"{metric}: {best['Model']} ({best[metric]:.4f}%)")
 
-print("MODEL COMPARISON RESULTS")
-print("------------------------")
+    x, width = np.arange(len(table)), 0.19
+    fig, ax = plt.subplots(figsize=(12, 7))
+    for i, metric in enumerate(COLUMNS.values()):
+        bars = ax.bar(x + (i - 1.5) * width, table[metric], width,
+                      label=metric)
+        ax.bar_label(bars, fmt="%.2f", fontsize=8, padding=2)
+    ax.set_ylabel("Percentage (%), axis starts at 80")
+    ax.set_xlabel("Machine Learning Models")
+    ax.set_title("Comparison of Random Forest Models")
+    ax.set_xticks(x, table["Model"])
+    ax.set_ylim(80, 101)
+    ax.legend(ncols=4, loc="upper center")
+    ax.grid(axis="y", linestyle="--", alpha=0.4)
+    fig.tight_layout()
+    fig.savefig(RESULTS_PATH / "model_comparison.png", dpi=300)
+    plt.close(fig)
 
-for model in models:
-    print(f"\n{model}")
-    for metric in metrics:
-        print(f"{metric}: {model_results[model][metric]:.4f}%")
 
-# IDENTIFY BEST MODEL FOR EACH METRIC
-print("\nBEST MODEL FOR EACH METRIC")
-print("--------------------------")
-
-for metric in metrics:
-    best_model = max(
-        models,
-        key=lambda model: model_results[model][metric]
-    )
-
-    best_score = model_results[best_model][metric]
-
-    print(f"{metric}: {best_model} ({best_score:.4f}%)")
-
-# PREPARE DATA FOR GRAPH
-x = np.arange(len(models))
-width = 0.19
-
-fig, ax = plt.subplots(figsize=(12, 7))
-
-for i, metric in enumerate(metrics):
-    values = [model_results[model][metric] for model in models]
-
-    bars = ax.bar(
-        x + (i - 1.5) * width,
-        values,
-        width,
-        label=metric
-    )
-
-    ax.bar_label(
-        bars,
-        fmt="%.2f",
-        fontsize=8,
-        padding=2
-    )
-
-# GRAPH FORMATTING
-ax.set_ylabel("Percentage (%)")
-ax.set_xlabel("Machine Learning Models")
-ax.set_title("Comparison of Random Forest Models")
-
-ax.set_xticks(x)
-ax.set_xticklabels(models)
-
-ax.set_ylim(80, 101)
-ax.legend()
-ax.grid(axis="y", linestyle="--", alpha=0.4)
-
-plt.tight_layout()
-
-# SAVE GRAPH
-graph_path = results_path / "model_comparison.png"
-
-plt.savefig(graph_path, dpi=300, bbox_inches="tight")
-
-print("\nFILES GENERATED SUCCESSFULLY")
-print("-----------------------------")
-print(f"Comparison graph: {graph_path}")
-print(f"Comparison CSV: {csv_path}")
-
-plt.show()
+if __name__ == "__main__":
+    main()

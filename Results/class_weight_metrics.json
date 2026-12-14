@@ -1,0 +1,34 @@
+{
+  "model": "Class Weighting",
+  "rows": 41089,
+  "accuracy": 0.9819416388814525,
+  "dos_precision": 0.8596604341285192,
+  "dos_recall": 0.9782342871117633,
+  "dos_f1": 0.9151223976206818,
+  "confusion_matrix": {
+    "tn": 36347,
+    "fp": 653,
+    "fn": 89,
+    "tp": 4000
+  },
+  "unseen_test_rows_only": {
+    "rows": 39694,
+    "accuracy": 0.981306998538822,
+    "dos_precision": 0.8532913951920916,
+    "dos_recall": 0.9771031643941342,
+    "dos_f1": 0.9110098344926841,
+    "confusion_matrix": {
+      "tn": 35154,
+      "fp": 653,
+      "fn": 89,
+      "tp": 3798
+    }
+  },
+  "data_sha256": "4db8a24c2a19a3f29acfdf03af45bf37052cbf4b7b6dd9934eac7c7625377efe",
+  "versions": {
+    "python": "3.14.7",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "imbalanced-learn": "0.14.2"
+  }
+}

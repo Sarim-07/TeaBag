@@ -1,114 +1,55 @@
-
+"""Random Forest trained on SMOTENC-balanced training data."""
 import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
-
-from pathlib import Path
-from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import OneHotEncoder
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import (
-    accuracy_score,
-    precision_score,
-    recall_score,
-    f1_score,
-    confusion_matrix,
-    classification_report
-)
 from imblearn.over_sampling import SMOTENC
 
-# PROJECT PATHS
-project_path = Path(__file__).resolve().parent.parent
+from experiment_utils import (build_model, categorical_columns, load_data,
+                              save_confusion_matrix, save_metrics)
 
-X_train_path = project_path / "Dataset" / "Prepared" / "X_train.csv"
-X_test_path = project_path / "Dataset" / "Prepared" / "X_test.csv"
-y_train_path = project_path / "Dataset" / "Prepared" / "y_train.csv"
-y_test_path = project_path / "Dataset" / "Prepared" / "y_test.csv"
 
-# LOAD DATA
-X_train = pd.read_csv(X_train_path)
-X_test = pd.read_csv(X_test_path)
-y_train = pd.read_csv(y_train_path).values.ravel()
-y_test = pd.read_csv(y_test_path).values.ravel()
+def balance_with_smotenc(X_train, y_train, categorical, seed=42):
+    """Oversample the training data only, and check the result."""
+    if not categorical:
+        raise ValueError("SMOTENC needs at least one categorical column.")
+    # Column names are valid for DataFrame input in imbalanced-learn.
+    sampler = SMOTENC(categorical_features=categorical, random_state=seed)
+    X_res, y_res = sampler.fit_resample(X_train, y_train)
 
-# IDENTIFY CATEGORICAL FEATURES
-categorical_features = X_train.select_dtypes(include=["object"]).columns.tolist()
+    counts = pd.Series(y_res).value_counts()
+    if counts.nunique() != 1:
+        raise RuntimeError(f"Classes not balanced: {counts.to_dict()}")
+    if list(X_res.columns) != list(X_train.columns):
+        raise RuntimeError("SMOTENC changed the columns.")
+    for column in categorical:
+        new = set(X_res[column]) - set(X_train[column])
+        if new:
+            raise RuntimeError(f"Invented categories in {column}: {new}")
+    return X_res, y_res
 
-# APPLY SMOTENC TO TRAINING DATA ONLY
-smote = SMOTENC(
-    categorical_features=categorical_features,
-    random_state=42
-)
 
-X_train_balanced, y_train_balanced = smote.fit_resample(
-    X_train, y_train
-)
+def class_counts(y):
+    counts = pd.Series(y).value_counts()
+    return {"Normal": int(counts[0]), "DoS": int(counts[1])}
 
-print("Original training distribution:")
-print(pd.Series(y_train).value_counts())
 
-print("\nTraining distribution after SMOTE:")
-print(pd.Series(y_train_balanced).value_counts())
+def main():
+    X_train, y_train, X_test, y_test = load_data()
+    categorical = categorical_columns(X_train)
+    X_res, y_res = balance_with_smotenc(X_train, y_train, categorical)
 
-# PREPROCESSING
-preprocessor = ColumnTransformer(
-    transformers=[
-        ("cat", OneHotEncoder(handle_unknown="ignore"), categorical_features)
-    ],
-    remainder="passthrough"
-)
+    before, after = class_counts(y_train), class_counts(y_res)
+    print("Categorical features:", categorical)
+    print("Training distribution before SMOTENC:", before)
+    print("Training distribution after SMOTENC: ", after)
 
-# TRANSFORM DATA
-X_train_processed = preprocessor.fit_transform(X_train_balanced)
-X_test_processed = preprocessor.transform(X_test)
+    model = build_model(categorical)
+    model.fit(X_res, y_res)
+    y_pred = model.predict(X_test)
 
-# RANDOM FOREST MODEL
-model = RandomForestClassifier(
-    n_estimators=100,
-    random_state=42,
-    n_jobs=-1
-)
+    save_metrics("smotenc", "SMOTENC", X_train, X_test, y_test, y_pred,
+                 extra={"train_before": before, "train_after": after})
+    save_confusion_matrix(y_test, y_pred, "Random Forest - SMOTENC",
+                          "smote_confusion_matrix.png")
 
-# TRAIN MODEL
-model.fit(X_train_processed, y_train_balanced)
 
-# PREDICTIONS
-y_pred = model.predict(X_test_processed)
-
-# EVALUATION
-print("\nSMOTE RESULTS")
-print("-------------")
-
-print("Accuracy:", accuracy_score(y_test, y_pred))
-print("DoS Precision:", precision_score(y_test, y_pred, pos_label=1))
-print("DoS Recall:", recall_score(y_test, y_pred, pos_label=1))
-print("DoS F1 Score:", f1_score(y_test, y_pred, pos_label=1))
-
-print("\nClassification Report:")
-print(classification_report(y_test, y_pred, target_names=["Normal", "DoS"]))
-
-# CONFUSION MATRIX
-cm = confusion_matrix(y_test, y_pred)
-
-results_path = project_path / "Results"
-results_path.mkdir(exist_ok=True)
-
-plt.figure(figsize=(6, 5))
-sns.heatmap(
-    cm,
-    annot=True,
-    fmt="d",
-    cmap="Blues",
-    xticklabels=["Normal", "DoS"],
-    yticklabels=["Normal", "DoS"]
-)
-
-plt.xlabel("Predicted")
-plt.ylabel("Actual")
-plt.title("Random Forest - SMOTE")
-plt.tight_layout()
-
-plt.savefig(results_path / "smote_confusion_matrix.png")
-plt.show()
-
-print("\nSMOTE experiment completed!")
+if __name__ == "__main__":
+    main()

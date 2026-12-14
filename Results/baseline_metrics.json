@@ -1,0 +1,34 @@
+{
+  "model": "Baseline",
+  "rows": 41089,
+  "accuracy": 0.9865657475236681,
+  "dos_precision": 0.9064582854516203,
+  "dos_recall": 0.9645390070921985,
+  "dos_f1": 0.9345971563981043,
+  "confusion_matrix": {
+    "tn": 36593,
+    "fp": 407,
+    "fn": 145,
+    "tp": 3944
+  },
+  "unseen_test_rows_only": {
+    "rows": 39694,
+    "accuracy": 0.986093616163652,
+    "dos_precision": 0.9019040732706677,
+    "dos_recall": 0.9626961667095446,
+    "dos_f1": 0.9313091090094574,
+    "confusion_matrix": {
+      "tn": 35400,
+      "fp": 407,
+      "fn": 145,
+      "tp": 3742
+    }
+  },
+  "data_sha256": "4db8a24c2a19a3f29acfdf03af45bf37052cbf4b7b6dd9934eac7c7625377efe",
+  "versions": {
+    "python": "3.14.7",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "imbalanced-learn": "0.14.2"
+  }
+}

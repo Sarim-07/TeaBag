@@ -17,6 +17,8 @@ from sklearn.metrics import (
     ConfusionMatrixDisplay
 )
 
+from experiment_utils import save_metrics
+
 # Find project folder
 project_path = Path(__file__).resolve().parent.parent
 data_path = project_path / "Dataset" / "Prepared"
@@ -31,8 +33,8 @@ y_train = pd.read_csv(data_path / "y_train.csv").values.ravel()
 y_test = pd.read_csv(data_path / "y_test.csv").values.ravel()
 
 # Identify categorical and numerical columns
-categorical_columns = X_train.select_dtypes(include=["object"]).columns.tolist()
-numerical_columns = X_train.select_dtypes(exclude=["object"]).columns.tolist()
+categorical_columns = X_train.select_dtypes(exclude="number").columns.tolist()
+numerical_columns = X_train.select_dtypes(include="number").columns.tolist()
 
 print("Categorical features:", categorical_columns)
 print("Numerical features:", len(numerical_columns))
@@ -76,6 +78,9 @@ print(classification_report(
     y_pred,
     target_names=["Normal", "DoS"]
 ))
+
+# Save structured metrics for compare_models.py
+save_metrics("baseline", "Baseline", X_train, X_test, y_test, y_pred)
 
 # Generate confusion matrix
 cm = confusion_matrix(y_test, y_pred)
