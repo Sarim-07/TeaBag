@@ -4,6 +4,14 @@ Explainable Network Traffic Anomaly Detection Using Machine Learning
 Random Forest classification of **Normal vs DoS** traffic from UNSW-NB15, with
 three ways of handling class imbalance and SHAP explanations.
 
+Results Explorer
+
+The project includes an interactive Results Explorer dashboard for viewing the dataset, experimental results, confusion matrices, seed stability analysis and SHAP explanations.
+
+Live Dashboard: https://sarim-07.github.io/TeaBag/dashboard/
+
+The dashboard is hosted using GitHub Pages and can be accessed directly through the link above.
+
 ## Setup
 
 ```bash
